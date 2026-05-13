@@ -1,0 +1,2714 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DPO-MAN: Conformidade ou Morte</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --neon-yellow: #FFE000;
+  --neon-cyan: #00FFFF;
+  --neon-pink: #FF00AA;
+  --neon-green: #00FF41;
+  --neon-orange: #FF6600;
+  --neon-red: #FF0033;
+  --dark-bg: #0A0A0F;
+  --panel-bg: #0D0D1A;
+  --grid-color: #1A1A2E;
+  --wall-color: #1E3A5F;
+  --wall-glow: #2266AA;
+  --text-dim: #334455;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--dark-bg);
+  font-family: 'Press Start 2P', monospace;
+  color: var(--neon-yellow);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  position: relative;
+}
+
+/* CRT Effect */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.15) 2px,
+    rgba(0,0,0,0.15) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+  animation: scanlines 0.1s linear infinite;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.7) 100%);
+  pointer-events: none;
+  z-index: 9998;
+}
+
+@keyframes scanlines {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 4px; }
+}
+
+/* SCREENS */
+.screen {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  display: none;
+  z-index: 100;
+}
+.screen.active { display: flex; }
+
+/* ===== INTRO SCREEN ===== */
+#screen-intro {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--dark-bg);
+  overflow: hidden;
+}
+
+.intro-bg {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: 
+    radial-gradient(ellipse at 20% 50%, rgba(0,255,255,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 50%, rgba(255,0,170,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse at 50% 20%, rgba(255,224,0,0.03) 0%, transparent 50%);
+}
+
+.intro-grid {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background-image: 
+    linear-gradient(rgba(30,58,95,0.3) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30,58,95,0.3) 1px, transparent 1px);
+  background-size: 40px 40px;
+  animation: grid-scroll 8s linear infinite;
+}
+
+@keyframes grid-scroll {
+  0% { transform: perspective(500px) rotateX(45deg) translateY(0); }
+  100% { transform: perspective(500px) rotateX(45deg) translateY(40px); }
+}
+
+.intro-content {
+  position: relative;
+  z-index: 10;
+  text-align: center;
+  padding: 20px;
+  max-width: 800px;
+}
+
+.game-logo {
+  font-size: clamp(28px, 6vw, 60px);
+  color: var(--neon-yellow);
+  text-shadow: 
+    0 0 10px var(--neon-yellow),
+    0 0 30px var(--neon-yellow),
+    0 0 60px rgba(255,224,0,0.5);
+  animation: logo-pulse 2s ease-in-out infinite alternate;
+  line-height: 1.3;
+  letter-spacing: 4px;
+}
+
+@keyframes logo-pulse {
+  from { text-shadow: 0 0 10px var(--neon-yellow), 0 0 30px var(--neon-yellow), 0 0 60px rgba(255,224,0,0.5); }
+  to { text-shadow: 0 0 20px var(--neon-yellow), 0 0 50px var(--neon-yellow), 0 0 100px rgba(255,224,0,0.8); }
+}
+
+.game-subtitle {
+  font-size: clamp(8px, 1.5vw, 14px);
+  color: var(--neon-cyan);
+  margin: 20px 0;
+  text-shadow: 0 0 10px var(--neon-cyan);
+  animation: blink-text 1s step-end infinite;
+}
+
+@keyframes blink-text {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.intro-tagline {
+  font-size: clamp(7px, 1.2vw, 11px);
+  color: var(--neon-pink);
+  margin: 15px 0;
+  text-shadow: 0 0 8px var(--neon-pink);
+  line-height: 2;
+}
+
+.intro-disclaimer {
+  font-size: clamp(5px, 0.9vw, 8px);
+  color: #666;
+  margin: 20px 0;
+  line-height: 2;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+.name-input-section {
+  margin: 25px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+}
+
+.name-label {
+  font-size: clamp(7px, 1.2vw, 10px);
+  color: var(--neon-green);
+  text-shadow: 0 0 8px var(--neon-green);
+}
+
+#player-name-input {
+  background: rgba(0,255,65,0.1);
+  border: 2px solid var(--neon-green);
+  color: var(--neon-green);
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(8px, 1.5vw, 13px);
+  padding: 12px 20px;
+  text-align: center;
+  text-shadow: 0 0 8px var(--neon-green);
+  box-shadow: 0 0 15px rgba(0,255,65,0.3), inset 0 0 10px rgba(0,255,65,0.05);
+  outline: none;
+  width: 300px;
+  max-width: 80vw;
+}
+
+#player-name-input::placeholder { color: rgba(0,255,65,0.3); }
+
+.btn-start {
+  background: transparent;
+  border: 3px solid var(--neon-yellow);
+  color: var(--neon-yellow);
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(8px, 1.5vw, 12px);
+  padding: 15px 35px;
+  cursor: pointer;
+  text-shadow: 0 0 10px var(--neon-yellow);
+  box-shadow: 0 0 20px rgba(255,224,0,0.3), inset 0 0 10px rgba(255,224,0,0.05);
+  transition: all 0.1s;
+  animation: btn-pulse 2s ease-in-out infinite;
+  letter-spacing: 2px;
+}
+
+@keyframes btn-pulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(255,224,0,0.3), inset 0 0 10px rgba(255,224,0,0.05); }
+  50% { box-shadow: 0 0 40px rgba(255,224,0,0.6), inset 0 0 20px rgba(255,224,0,0.1); }
+}
+
+.btn-start:hover {
+  background: rgba(255,224,0,0.1);
+  transform: scale(1.05);
+}
+
+.btn-start:active { transform: scale(0.97); }
+
+.high-scores {
+  margin-top: 20px;
+  font-size: clamp(5px, 0.9vw, 8px);
+  color: #556;
+  line-height: 2.5;
+}
+
+.credits {
+  font-size: clamp(4px, 0.7vw, 7px);
+  color: #334;
+  margin-top: 15px;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+/* Ghost preview on intro */
+.ghost-parade {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.ghost-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.ghost-icon {
+  width: 30px;
+  height: 30px;
+  position: relative;
+  animation: ghost-float 2s ease-in-out infinite;
+}
+
+@keyframes ghost-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.ghost-name {
+  font-size: 4px;
+  color: #555;
+  text-align: center;
+  max-width: 50px;
+  line-height: 1.5;
+}
+
+/* ===== GAME SCREEN ===== */
+#screen-game {
+  flex-direction: row;
+  background: var(--dark-bg);
+}
+
+/* Left HUD */
+#hud-left {
+  width: 200px;
+  min-width: 160px;
+  background: var(--panel-bg);
+  border-right: 2px solid var(--neon-cyan);
+  box-shadow: 2px 0 20px rgba(0,255,255,0.2);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  font-size: 7px;
+  z-index: 10;
+}
+
+.hud-title {
+  color: var(--neon-cyan);
+  text-shadow: 0 0 8px var(--neon-cyan);
+  text-align: center;
+  font-size: 8px;
+  border-bottom: 1px solid rgba(0,255,255,0.3);
+  padding-bottom: 5px;
+  margin-bottom: 3px;
+}
+
+.hud-section {
+  border: 1px solid rgba(0,255,255,0.15);
+  padding: 6px;
+  background: rgba(0,20,40,0.5);
+}
+
+.hud-label {
+  color: #556;
+  font-size: 5px;
+  margin-bottom: 3px;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+.hud-value {
+  color: var(--neon-yellow);
+  font-size: 9px;
+  text-shadow: 0 0 6px var(--neon-yellow);
+}
+
+.hud-value.danger { color: var(--neon-red); text-shadow: 0 0 6px var(--neon-red); }
+.hud-value.warning { color: var(--neon-orange); text-shadow: 0 0 6px var(--neon-orange); }
+.hud-value.good { color: var(--neon-green); text-shadow: 0 0 6px var(--neon-green); }
+
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background: #111;
+  border: 1px solid #333;
+  position: relative;
+  margin: 3px 0;
+}
+
+.progress-fill {
+  height: 100%;
+  transition: width 0.5s ease;
+  position: relative;
+}
+
+.progress-fill.compliance { background: var(--neon-green); box-shadow: 0 0 6px var(--neon-green); }
+.progress-fill.risk { background: var(--neon-red); box-shadow: 0 0 6px var(--neon-red); }
+.progress-fill.reputation { background: var(--neon-cyan); box-shadow: 0 0 6px var(--neon-cyan); }
+.progress-fill.pressure { background: var(--neon-orange); box-shadow: 0 0 6px var(--neon-orange); }
+
+/* Game Area */
+#game-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+#game-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: none;
+}
+
+/* Top bar */
+#top-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 35px;
+  background: rgba(0,0,0,0.8);
+  border-bottom: 1px solid rgba(255,224,0,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  font-size: 8px;
+  z-index: 20;
+}
+
+.top-bar-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.top-bar-label { font-size: 5px; color: #555; }
+.top-bar-value { color: var(--neon-yellow); text-shadow: 0 0 6px var(--neon-yellow); }
+
+/* Controls */
+#mobile-controls {
+  position: absolute;
+  bottom: 10px;
+  display: none;
+  gap: 5px;
+  flex-direction: column;
+  align-items: center;
+  z-index: 50;
+}
+
+.ctrl-row { display: flex; gap: 5px; }
+
+.ctrl-btn {
+  width: 50px;
+  height: 50px;
+  background: rgba(0,255,255,0.1);
+  border: 2px solid var(--neon-cyan);
+  color: var(--neon-cyan);
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 4px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.ctrl-btn:active {
+  background: rgba(0,255,255,0.3);
+}
+
+/* Right HUD */
+#hud-right {
+  width: 200px;
+  min-width: 160px;
+  background: var(--panel-bg);
+  border-left: 2px solid var(--neon-pink);
+  box-shadow: -2px 0 20px rgba(255,0,170,0.2);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  font-size: 7px;
+  z-index: 10;
+}
+
+/* Event log */
+#event-log {
+  flex: 1;
+  border: 1px solid rgba(255,0,170,0.2);
+  background: rgba(10,0,20,0.7);
+  padding: 5px;
+  overflow-y: auto;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 6px;
+}
+
+.log-entry {
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  animation: log-flash 0.3s ease;
+}
+
+@keyframes log-flash {
+  from { background: rgba(255,224,0,0.1); }
+  to { background: transparent; }
+}
+
+.log-entry.warn { color: var(--neon-orange); }
+.log-entry.danger { color: var(--neon-red); }
+.log-entry.good { color: var(--neon-green); }
+.log-entry.info { color: var(--neon-cyan); }
+.log-entry.ghost { color: var(--neon-pink); font-style: italic; }
+
+/* Mute button */
+#mute-btn {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 9000;
+  background: rgba(0,0,0,0.8);
+  border: 1px solid #333;
+  color: #888;
+  font-size: 16px;
+  padding: 5px 8px;
+  cursor: pointer;
+  font-family: monospace;
+}
+
+#mute-btn:hover { border-color: var(--neon-yellow); color: var(--neon-yellow); }
+
+/* ===== MODAL / EVENT ===== */
+#modal-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.85);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+#modal-overlay.active { display: flex; }
+
+#modal-box {
+  background: var(--panel-bg);
+  border: 2px solid var(--neon-cyan);
+  box-shadow: 0 0 40px rgba(0,255,255,0.3);
+  padding: 25px;
+  max-width: 600px;
+  width: 90vw;
+  max-height: 80vh;
+  overflow-y: auto;
+  position: relative;
+  font-size: 8px;
+}
+
+#modal-box.danger-modal { border-color: var(--neon-red); box-shadow: 0 0 40px rgba(255,0,51,0.3); }
+#modal-box.warn-modal { border-color: var(--neon-orange); box-shadow: 0 0 40px rgba(255,102,0,0.3); }
+#modal-box.good-modal { border-color: var(--neon-green); box-shadow: 0 0 40px rgba(0,255,65,0.3); }
+
+.modal-header {
+  font-size: 10px;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 10px var(--neon-cyan);
+  margin-bottom: 15px;
+  border-bottom: 1px solid rgba(0,255,255,0.3);
+  padding-bottom: 10px;
+}
+
+.modal-body {
+  line-height: 2.5;
+  color: #aac;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  margin-bottom: 15px;
+}
+
+.modal-body .highlight { color: var(--neon-yellow); }
+.modal-body .danger { color: var(--neon-red); }
+.modal-body .good { color: var(--neon-green); }
+.modal-body .ghost-quote {
+  color: var(--neon-pink);
+  border-left: 3px solid var(--neon-pink);
+  padding: 8px 12px;
+  margin: 10px 0;
+  background: rgba(255,0,170,0.05);
+  font-style: italic;
+  font-size: 10px;
+}
+
+.modal-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.choice-btn {
+  background: rgba(0,20,40,0.8);
+  border: 1px solid rgba(0,255,255,0.3);
+  color: var(--neon-cyan);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  padding: 10px 15px;
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.8;
+  transition: all 0.1s;
+}
+
+.choice-btn:hover {
+  background: rgba(0,255,255,0.1);
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 10px rgba(0,255,255,0.2);
+}
+
+.choice-btn.danger-choice { border-color: rgba(255,0,51,0.4); color: var(--neon-red); }
+.choice-btn.danger-choice:hover { background: rgba(255,0,51,0.1); }
+.choice-btn.good-choice { border-color: rgba(0,255,65,0.4); color: var(--neon-green); }
+.choice-btn.good-choice:hover { background: rgba(0,255,65,0.1); }
+
+/* Document viewer */
+.doc-viewer {
+  background: rgba(5,15,5,0.9);
+  border: 1px solid rgba(0,255,65,0.3);
+  padding: 12px;
+  margin: 10px 0;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8px;
+  line-height: 2;
+  color: #8F8;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.doc-header {
+  color: var(--neon-green);
+  border-bottom: 1px solid rgba(0,255,65,0.3);
+  padding-bottom: 5px;
+  margin-bottom: 8px;
+}
+
+/* Terminal */
+.terminal {
+  background: #000;
+  border: 2px solid var(--neon-green);
+  box-shadow: 0 0 20px rgba(0,255,65,0.3), inset 0 0 20px rgba(0,0,0,0.5);
+  padding: 12px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  color: var(--neon-green);
+  text-shadow: 0 0 5px var(--neon-green);
+  line-height: 1.8;
+}
+
+.terminal-line { margin: 2px 0; }
+.terminal-prompt { color: #0F0; }
+.terminal-output { color: #8F8; padding-left: 10px; }
+.terminal-warn { color: var(--neon-orange); }
+.terminal-error { color: var(--neon-red); }
+
+/* ===== POWERUP DISPLAY ===== */
+#powerup-display {
+  position: absolute;
+  top: 45px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 30;
+}
+
+.powerup-pill {
+  background: rgba(0,0,0,0.8);
+  border: 1px solid;
+  padding: 3px 8px;
+  font-size: 6px;
+  animation: powerup-glow 1s ease-in-out infinite alternate;
+}
+
+@keyframes powerup-glow {
+  from { box-shadow: 0 0 5px; }
+  to { box-shadow: 0 0 15px; }
+}
+
+/* ===== END SCREEN ===== */
+#screen-end {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--dark-bg);
+  overflow: auto;
+}
+
+.end-content {
+  text-align: center;
+  padding: 30px;
+  max-width: 700px;
+  width: 90vw;
+}
+
+.end-title {
+  font-size: clamp(14px, 3vw, 28px);
+  margin-bottom: 20px;
+  animation: logo-pulse 2s ease-in-out infinite alternate;
+}
+
+.end-score-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 20px 0;
+  font-size: 7px;
+}
+
+.end-score-item {
+  border: 1px solid rgba(0,255,255,0.2);
+  padding: 10px;
+  background: rgba(0,20,40,0.5);
+}
+
+.end-score-label { color: #556; font-size: 6px; margin-bottom: 5px; }
+.end-score-value { color: var(--neon-yellow); font-size: 11px; }
+
+/* ===== CERTIFICATE ===== */
+#certificate-container {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.95);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 20px;
+}
+
+#certificate-container.active { display: flex; }
+
+#certificate-canvas {
+  max-width: 100%;
+  max-height: 90vh;
+  box-shadow: 0 0 60px rgba(255,224,0,0.4), 0 0 120px rgba(255,224,0,0.2);
+}
+
+.cert-close-btn {
+  position: fixed;
+  top: 15px;
+  right: 15px;
+  background: transparent;
+  border: 2px solid var(--neon-red);
+  color: var(--neon-red);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  z-index: 2001;
+}
+
+
+.choice-btn::before { content: '◇ '; color: rgba(255,224,0,0.7); }
+.choice-btn { border-color: rgba(255,224,0,0.28); color: #dfefff; background: linear-gradient(90deg, rgba(0,20,40,0.92), rgba(20,8,32,0.92)); }
+.choice-btn:hover { color: #fff; border-color: var(--neon-yellow); box-shadow: 0 0 16px rgba(255,224,0,0.22); }
+#certificate-container { backdrop-filter: blur(4px); }
+
+
+#btn-finish-audit {
+  background: rgba(255,224,0,0.08);
+  border: 1px solid var(--neon-yellow);
+  color: var(--neon-yellow);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 6px;
+  padding: 7px 9px;
+  cursor: pointer;
+  text-shadow: 0 0 6px var(--neon-yellow);
+  box-shadow: 0 0 10px rgba(255,224,0,0.15);
+}
+#btn-finish-audit:hover { background: rgba(255,224,0,0.18); transform: translateY(-1px); }
+
+.cert-download-btn {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.92);
+  border: 2px solid var(--neon-green);
+  color: var(--neon-green);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  padding: 12px 18px;
+  cursor: pointer;
+  z-index: 2001;
+  box-shadow: 0 0 18px rgba(0,255,65,0.25);
+}
+.cert-download-btn:hover { background: rgba(0,255,65,0.10); }
+
+.cert-lock-note {
+  margin: 15px 0;
+  font-size: 7px;
+  line-height: 2;
+  color: var(--neon-orange);
+  font-family: 'Share Tech Mono', monospace;
+}
+
+/* ===== NOTIFICATIONS ===== */
+#notifications {
+  position: fixed;
+  top: 50px;
+  right: 220px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.notif {
+  background: rgba(0,0,0,0.9);
+  border: 1px solid;
+  padding: 8px 12px;
+  font-size: 7px;
+  animation: notif-in 0.3s ease, notif-out 0.3s ease 2.7s;
+  opacity: 0;
+  animation-fill-mode: forwards;
+  max-width: 250px;
+  line-height: 1.8;
+}
+
+@keyframes notif-in {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes notif-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.notif.danger { border-color: var(--neon-red); color: var(--neon-red); }
+.notif.good { border-color: var(--neon-green); color: var(--neon-green); }
+.notif.info { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+.notif.warn { border-color: var(--neon-orange); color: var(--neon-orange); }
+
+/* Lives display */
+.lives-row { display: flex; gap: 4px; margin: 3px 0; }
+.life-icon { width: 12px; height: 12px; background: var(--neon-yellow); border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  #hud-left, #hud-right { display: none; }
+  #mobile-controls { display: flex; }
+  #game-area { width: 100%; }
+  #notifications { right: 10px; }
+}
+
+@media (max-width: 480px) {
+  #mobile-controls .ctrl-btn { width: 42px; height: 42px; font-size: 15px; }
+}
+
+/* Loading */
+#loading-screen {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: var(--dark-bg);
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  transition: opacity 0.5s;
+}
+
+.loading-bar-container {
+  width: 300px;
+  height: 15px;
+  border: 2px solid var(--neon-cyan);
+  position: relative;
+}
+
+.loading-bar {
+  height: 100%;
+  background: var(--neon-cyan);
+  box-shadow: 0 0 10px var(--neon-cyan);
+  width: 0%;
+  transition: width 0.3s ease;
+}
+
+.loading-text {
+  font-size: 8px;
+  color: var(--neon-cyan);
+  animation: blink-text 0.5s step-end infinite;
+}
+
+/* Flicker */
+@keyframes flicker {
+  0%, 95%, 100% { opacity: 1; }
+  96% { opacity: 0.8; }
+  97% { opacity: 1; }
+  98% { opacity: 0.6; }
+  99% { opacity: 0.9; }
+}
+
+#screen-game { animation: flicker 8s infinite; }
+
+/* Department labels on canvas */
+.dept-label {
+  position: absolute;
+  font-size: 5px;
+  color: rgba(0,255,255,0.4);
+  pointer-events: none;
+  text-shadow: 0 0 5px rgba(0,255,255,0.3);
+}
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-screen">
+  <div style="font-size:clamp(20px,4vw,40px);color:var(--neon-yellow);text-shadow:0 0 20px var(--neon-yellow);">DPO-MAN</div>
+  <div style="font-size:7px;color:#556;">INICIALIZANDO CONFORMIDADE...</div>
+  <div class="loading-bar-container"><div class="loading-bar" id="loading-bar"></div></div>
+  <div class="loading-text" id="loading-text">Carregando base legal...</div>
+</div>
+
+<!-- Mute Button -->
+<button id="mute-btn" onclick="toggleMute()">🔊</button>
+
+<!-- INTRO SCREEN -->
+<div class="screen" id="screen-intro">
+  <div class="intro-bg"></div>
+  <div class="intro-grid"></div>
+  <div class="intro-content">
+    <div class="game-logo">DPO-MAN</div>
+    <div style="font-size:clamp(7px,1.2vw,10px);color:#556;margin:5px 0;">© 1984 LGPD ARCADE SYSTEMS. TODOS OS DADOS RESERVADOS.</div>
+    <div class="game-subtitle">▶ CONFORMIDADE OU MORTE ◀</div>
+    <div class="intro-tagline">
+      Navegue pelo labirinto corporativo.<br>
+      Colete controles de privacidade.<br>
+      Sobreviva à auditoria da ANPD.<br>
+      <span style="color:var(--neon-red);">Tente não chorar.</span>
+    </div>
+
+    <div class="ghost-parade" id="ghost-parade">
+      <!-- Rendered by JS -->
+    </div>
+
+    <div class="name-input-section">
+      <div class="name-label">▶ SEU NOME (para o certificado) ◀</div>
+      <input type="text" id="player-name-input" placeholder="DPO CORAJOSO" maxlength="25" autocomplete="off">
+      <button class="btn-start" onclick="startGame()">◉ INICIAR AUDITORIA ◉</button>
+    </div>
+
+    <div class="intro-disclaimer">
+      ⚠ ESTE JOGO CONTÉM: Formulários sem base legal · Planilhas no WhatsApp<br>
+      Advogados que acham que consentimento serve pra tudo · Devs que sobem em produção<br>
+      Gerentes que nunca ouviram falar de RIPD · Muito café e pouca conformidade<br>
+      <br>
+      CLASSIFICAÇÃO INDICATIVA: +18 anos de LGPD na prática
+    </div>
+
+    <div id="saved-game-info" style="display:none;margin-top:10px;font-size:6px;color:#446;">
+      ▷ JOGO SALVO ENCONTRADO — <span id="saved-score">0</span>% conformidade
+      <button onclick="loadGame()" style="background:transparent;border:1px solid #446;color:#446;font-family:'Press Start 2P',monospace;font-size:5px;padding:3px 6px;cursor:pointer;margin-left:8px;">CONTINUAR</button>
+    </div>
+
+    <div class="credits">
+      DESIGN & GAMEPLAY: MARIANA BS — INSTRUTORA DE PRIVACIDADE · v2.0.4 · BUILD #1984
+    </div>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div class="screen" id="screen-game">
+  <!-- Left HUD: DPO Central -->
+  <div id="hud-left">
+    <div class="hud-title">◈ CENTRAL DPO ◈</div>
+
+    <div class="hud-section">
+      <div class="hud-label">COMPLIANCE SCORE</div>
+      <div class="progress-bar"><div class="progress-fill compliance" id="bar-compliance" style="width:50%"></div></div>
+      <div class="hud-value good" id="val-compliance">50%</div>
+    </div>
+
+    <div class="hud-section">
+      <div class="hud-label">NÍVEL DE RISCO</div>
+      <div class="progress-bar"><div class="progress-fill risk" id="bar-risk" style="width:30%"></div></div>
+      <div class="hud-value" id="val-risk">MODERADO</div>
+    </div>
+
+    <div class="hud-section">
+      <div class="hud-label">REPUTAÇÃO</div>
+      <div class="progress-bar"><div class="progress-fill reputation" id="bar-rep" style="width:70%"></div></div>
+      <div class="hud-value good" id="val-rep">BOA</div>
+    </div>
+
+    <div class="hud-section">
+      <div class="hud-label">PRESSÃO DA DIRETORIA</div>
+      <div class="progress-bar"><div class="progress-fill pressure" id="bar-pressure" style="width:20%"></div></div>
+      <div class="hud-value" id="val-pressure">TRANQUILA</div>
+    </div>
+
+    <div class="hud-section">
+      <div class="hud-label">TITULARES AFETADOS</div>
+      <div class="hud-value danger" id="val-titulares">0</div>
+    </div>
+
+    <div class="hud-section">
+      <div class="hud-label">TEMPO P/ AUDITORIA</div>
+      <div class="hud-value" id="val-timer">05:00</div>
+    </div>
+
+    <div class="hud-section">
+      <div class="hud-label">NÍVEL</div>
+      <div class="hud-value" id="val-level">1</div>
+      <div class="hud-label" style="margin-top:3px;">VIDAS</div>
+      <div class="lives-row" id="lives-row"></div>
+    </div>
+
+    <div class="hud-section">
+      <div class="hud-label">PODER ATIVO</div>
+      <div class="hud-value" id="val-power" style="font-size:6px;color:#446;">—</div>
+    </div>
+
+    <div class="hud-section">
+      <div class="hud-label">SCORE</div>
+      <div class="hud-value" id="val-score">0</div>
+    </div>
+  </div>
+
+  <!-- Game Area -->
+  <div id="game-area">
+    <div id="top-bar">
+      <div class="top-bar-item">
+        <span class="top-bar-label">DEPT</span>
+        <span class="top-bar-value" id="val-dept">—</span>
+      </div>
+      <div class="top-bar-item">
+        <span class="top-bar-label">SCORE</span>
+        <span class="top-bar-value" id="val-score-top">0</span>
+      </div>
+      <div class="top-bar-item">
+        <span class="top-bar-label">COMPLIANCE</span>
+        <span class="top-bar-value" id="val-comp-top">50%</span>
+      </div>
+      <div class="top-bar-item">
+        <span class="top-bar-label">TEMPO</span>
+        <span class="top-bar-value" id="val-timer-top">05:00</span>
+      </div>
+      <button id="btn-finish-audit" onclick="finishAuditManual()" title="Encerrar auditoria e emitir resultado">CONCLUIR</button>
+    </div>
+
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Mobile Controls -->
+    <div id="mobile-controls">
+      <div class="ctrl-row">
+        <div class="ctrl-btn" id="btn-up" ontouchstart="setDir(0,-1)" onmousedown="setDir(0,-1)">▲</div>
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-btn" id="btn-left" ontouchstart="setDir(-1,0)" onmousedown="setDir(-1,0)">◄</div>
+        <div class="ctrl-btn" style="opacity:0;pointer-events:none;">·</div>
+        <div class="ctrl-btn" id="btn-right" ontouchstart="setDir(1,0)" onmousedown="setDir(1,0)">►</div>
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-btn" id="btn-down" ontouchstart="setDir(0,1)" onmousedown="setDir(0,1)">▼</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right HUD: Event Log -->
+  <div id="hud-right">
+    <div class="hud-title" style="color:var(--neon-pink);text-shadow:0 0 8px var(--neon-pink);">◈ LOG DE EVENTOS ◈</div>
+    <div id="event-log">
+      <div class="log-entry info">▶ Sistema inicializado.</div>
+      <div class="log-entry info">▶ LGPD ativa. Boa sorte.</div>
+      <div class="log-entry warn">⚠ Fantasmas detectados.</div>
+    </div>
+
+    <div class="hud-title" style="color:var(--neon-green);text-shadow:0 0 8px var(--neon-green);margin-top:8px;">◈ INVENTÁRIO ◈</div>
+    <div id="inventory-list" style="font-size:6px;color:#446;line-height:2;font-family:'Share Tech Mono',monospace;">
+      Nenhum controle coletado.
+    </div>
+
+    <div class="hud-title" style="color:var(--neon-orange);text-shadow:0 0 8px var(--neon-orange);margin-top:8px;">◈ GHOSTS ◈</div>
+    <div id="ghost-status" style="font-size:6px;line-height:2.5;font-family:'Share Tech Mono',monospace;color:#554;">
+      Monitorando...
+    </div>
+  </div>
+</div>
+
+<!-- END SCREEN -->
+<div class="screen" id="screen-end">
+  <div class="end-content">
+    <div class="end-title" id="end-title">AUDITORIA CONCLUÍDA</div>
+    <div class="end-subtitle" id="end-subtitle" style="font-size:8px;color:#aac;margin:15px 0;line-height:2.5;"></div>
+
+    <div class="end-score-grid">
+      <div class="end-score-item">
+        <div class="end-score-label">COMPLIANCE FINAL</div>
+        <div class="end-score-value" id="end-compliance">—</div>
+      </div>
+      <div class="end-score-item">
+        <div class="end-score-label">SCORE</div>
+        <div class="end-score-value" id="end-score">—</div>
+      </div>
+      <div class="end-score-item">
+        <div class="end-score-label">TITULARES PROTEGIDOS</div>
+        <div class="end-score-value" id="end-titulares">—</div>
+      </div>
+      <div class="end-score-item">
+        <div class="end-score-label">NÍVEL ATINGIDO</div>
+        <div class="end-score-value" id="end-level">—</div>
+      </div>
+    </div>
+
+    <div id="end-verdict" style="border:2px solid;padding:15px;margin:15px 0;font-size:7px;line-height:2.5;"></div>
+    <div id="certificate-status" class="cert-lock-note"></div>
+
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
+      <button class="btn-start" onclick="showIntro()" style="font-size:8px;padding:10px 20px;">↺ JOGAR NOVAMENTE</button>
+      <button class="btn-start" id="btn-certificate" onclick="generateCertificate()" style="font-size:8px;padding:10px 20px;display:none;border-color:var(--neon-green);color:var(--neon-green);">🏆 CERTIFICADO</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL for events -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <div class="modal-header" id="modal-header">EVENTO DE PRIVACIDADE</div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-choices" id="modal-choices"></div>
+  </div>
+</div>
+
+<!-- Certificate -->
+<div id="certificate-container">
+  <button class="cert-close-btn" onclick="closeCertificate()">✕ FECHAR</button>
+  <canvas id="certificate-canvas" width="900" height="636"></canvas>
+  <button class="cert-download-btn" onclick="downloadCertificatePNG()">⬇ BAIXAR PNG</button>
+</div>
+
+<!-- Notifications -->
+<div id="notifications"></div>
+
+<script>
+// ============================================================
+// GAME STATE
+// ============================================================
+const STATE = {
+  playerName: 'DPO',
+  score: 0,
+  compliance: 50,
+  risk: 30,
+  reputation: 70,
+  pressure: 20,
+  titulares: 0,
+  level: 1,
+  lives: 3,
+  timeLeft: 300,
+  muted: false,
+  powerup: null,
+  powerupTimer: 0,
+  inventory: [],
+  ghostsEaten: 0,
+  docsCollected: 0,
+  gameRunning: false,
+  paused: false,
+  phase: 'intro', // intro, game, end
+};
+
+// ============================================================
+// AUDIO ENGINE (Web Audio API)
+// ============================================================
+let audioCtx = null;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playTone(freq, type, duration, vol=0.3, delay=0) {
+  if (STATE.muted) return;
+  try {
+    const ctx = getAudio();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = type;
+    o.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+    g.gain.setValueAtTime(vol, ctx.currentTime + delay);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+    o.start(ctx.currentTime + delay);
+    o.stop(ctx.currentTime + delay + duration + 0.05);
+  } catch(e) {}
+}
+
+function playSFX(type) {
+  if (STATE.muted) return;
+  switch(type) {
+    case 'collect':
+      playTone(600, 'square', 0.05, 0.2);
+      playTone(900, 'square', 0.05, 0.2, 0.05);
+      break;
+    case 'powerup':
+      [300,400,500,600,800].forEach((f,i) => playTone(f,'sawtooth',0.1,0.3,i*0.08));
+      break;
+    case 'ghost-eat':
+      playTone(200,'square',0.2,0.4);
+      playTone(150,'square',0.2,0.3,0.1);
+      break;
+    case 'hurt':
+      [400,300,200,100].forEach((f,i) => playTone(f,'sawtooth',0.1,0.4,i*0.1));
+      break;
+    case 'event':
+      playTone(440,'triangle',0.15,0.3);
+      playTone(550,'triangle',0.15,0.3,0.15);
+      break;
+    case 'good':
+      [500,600,700,900].forEach((f,i) => playTone(f,'sine',0.1,0.3,i*0.06));
+      break;
+    case 'danger':
+      playTone(150,'sawtooth',0.3,0.4);
+      break;
+    case 'coin':
+      playTone(800,'sine',0.08,0.2);
+      break;
+    case 'death':
+      [300,250,200,150,100,80].forEach((f,i) => playTone(f,'sawtooth',0.15,0.5,i*0.12));
+      break;
+    case 'win':
+      [400,500,600,700,800,900,1000].forEach((f,i) => playTone(f,'sine',0.15,0.4,i*0.1));
+      break;
+  }
+}
+
+// Synthwave background loop
+let bgLoopTimeout = null;
+function playBgLoop() {
+  if (STATE.muted || !STATE.gameRunning) return;
+  const notes = [130,146,164,174,195,220,246];
+  notes.forEach((n,i) => {
+    playTone(n,'sawtooth',0.4,0.04,i*0.3);
+    playTone(n*2,'square',0.3,0.02,i*0.3+0.15);
+  });
+  bgLoopTimeout = setTimeout(playBgLoop, 2500);
+}
+
+function toggleMute() {
+  STATE.muted = !STATE.muted;
+  document.getElementById('mute-btn').textContent = STATE.muted ? '🔇' : '🔊';
+  if (!STATE.muted && STATE.gameRunning) playBgLoop();
+  else if (bgLoopTimeout) clearTimeout(bgLoopTimeout);
+}
+
+// ============================================================
+// MAZE DEFINITION (28x21 grid)
+// ============================================================
+// 0=path, 1=wall, 2=dot, 3=power pellet, 4=dept label
+const MAZE_COLS = 28;
+const MAZE_ROWS = 21;
+
+// Departments mapped to regions
+const DEPARTMENTS = [
+  {name:'RH', x:2, y:1, color:'#FF88AA'},
+  {name:'MARKETING', x:10, y:1, color:'#FF6600'},
+  {name:'FINANCEIRO', x:20, y:1, color:'#FFDD00'},
+  {name:'JURIDICO', x:2, y:10, color:'#AA88FF'},
+  {name:'TI/CLOUD', x:12, y:10, color:'#00FFFF'},
+  {name:'ATENDIMENTO', x:21, y:10, color:'#00FF88'},
+  {name:'PARCEIROS', x:5, y:17, color:'#FF44AA'},
+  {name:'DADOS SENSIVEIS', x:17, y:17, color:'#FF0033'},
+];
+
+function buildMaze() {
+  const W=MAZE_COLS, H=MAZE_ROWS;
+  // Start with all walls
+  const m = Array.from({length:H}, ()=>Array(W).fill(1));
+
+  // Carve corridors
+  const corridors = [
+    // Horizontal main corridors
+    {r:1,c:1,l:26,dir:'h'},
+    {r:5,c:1,l:26,dir:'h'},
+    {r:10,c:1,l:26,dir:'h'},
+    {r:14,c:1,l:26,dir:'h'},
+    {r:17,c:1,l:26,dir:'h'},
+    {r:19,c:1,l:26,dir:'h'},
+    // Vertical corridors
+    {r:1,c:1,l:19,dir:'v'},
+    {r:1,c:5,l:19,dir:'v'},
+    {r:1,c:9,l:19,dir:'v'},
+    {r:1,c:13,l:8,dir:'v'},
+    {r:1,c:18,l:19,dir:'v'},
+    {r:1,c:22,l:19,dir:'v'},
+    {r:1,c:26,l:19,dir:'v'},
+    // Extra rooms/corridors
+    {r:3,c:1,l:4,dir:'h'},
+    {r:3,c:7,l:4,dir:'h'},
+    {r:3,c:14,l:6,dir:'h'},
+    {r:3,c:22,l:4,dir:'h'},
+    {r:7,c:1,l:4,dir:'h'},
+    {r:7,c:7,l:8,dir:'h'},
+    {r:7,c:18,l:4,dir:'h'},
+    {r:7,c:23,l:4,dir:'h'},
+    {r:12,c:1,l:6,dir:'h'},
+    {r:12,c:10,l:6,dir:'h'},
+    {r:12,c:19,l:7,dir:'h'},
+    {r:15,c:3,l:5,dir:'h'},
+    {r:15,c:11,l:6,dir:'h'},
+    {r:15,c:20,l:6,dir:'h'},
+    {r:1,c:3,l:4,dir:'v'},
+    {r:1,c:7,l:4,dir:'v'},
+    {r:6,c:3,l:5,dir:'v'},
+    {r:6,c:7,l:5,dir:'v'},
+    {r:6,c:11,l:5,dir:'v'},
+    {r:6,c:15,l:5,dir:'v'},
+    {r:6,c:20,l:5,dir:'v'},
+    {r:6,c:24,l:5,dir:'v'},
+    {r:11,c:3,l:4,dir:'v'},
+    {r:11,c:7,l:4,dir:'v'},
+    {r:11,c:15,l:4,dir:'v'},
+    {r:11,c:20,l:4,dir:'v'},
+    {r:11,c:24,l:4,dir:'v'},
+    {r:15,c:8,l:5,dir:'v'},
+  ];
+
+  corridors.forEach(({r,c,l,dir})=>{
+    for(let i=0;i<l;i++){
+      const rr=dir==='h'?r:r+i;
+      const cc=dir==='h'?c+i:c;
+      if(rr>=0&&rr<H&&cc>=0&&cc<W) m[rr][cc]=2;
+    }
+  });
+
+  // Power pellets at department intersections
+  const pellets = [[1,1],[1,26],[10,1],[10,26],[17,1],[17,26],[19,13],[5,13]];
+  pellets.forEach(([r,c])=>{ if(m[r][c]===2) m[r][c]=3; });
+
+  // Special items (doc pickups) scattered
+  const docs = [[3,4],[3,16],[7,10],[7,20],[12,5],[12,22],[15,6],[15,14]];
+  docs.forEach(([r,c])=>{ if(m[r][c]===2) m[r][c]=5; }); // 5=document
+
+  return m;
+}
+
+// ============================================================
+// GAME ITEMS / CONTROLS
+// ============================================================
+const CONTROLS = [
+  {id:'minimizacao', name:'Minimização', icon:'◉', color:'#00FF41', desc:'Coleta só o necessário'},
+  {id:'anonimizacao', name:'Anonimização', icon:'◈', color:'#00FFFF', desc:'Protege identidade'},
+  {id:'ripd', name:'RIPD', icon:'◆', color:'#FF88FF', desc:'Relatório de Impacto'},
+  {id:'consentimento', name:'Consentimento', icon:'✓', color:'#FFDD00', desc:'Base legal válida'},
+  {id:'governanca', name:'Governança', icon:'⊞', color:'#FF6600', desc:'Estrutura DPO'},
+  {id:'privacy_by_design', name:'Privacy by Design', icon:'⊕', color:'#88FFFF', desc:'Privacidade no projeto'},
+  {id:'retencao', name:'Retenção', icon:'⊘', color:'#FF8844', desc:'Prazo de guarda'},
+  {id:'classificacao', name:'Classificação', icon:'⊗', color:'#AA88FF', desc:'Taxonomia de dados'},
+  {id:'criptografia', name:'Criptografia', icon:'⊜', color:'#44FFAA', desc:'Proteção em trânsito'},
+  {id:'dpa', name:'DPA', icon:'⊟', color:'#FFAA44', desc:'Acordo com operador'},
+  {id:'due_diligence', name:'Due Diligence', icon:'◇', color:'#FF4488', desc:'Avaliação de terceiros'},
+];
+
+// ============================================================
+// GHOSTS
+// ============================================================
+const GHOST_DEFS = [
+  {
+    id:'coleta_excessiva', name:'COLETOR', color:'#FF4444',
+    quotes:['Pega tudo! Depois a gente vê.','Dado demais nunca é demais.','Quem sabe um dia usamos.'],
+    tip:'Coleta excessiva viola o princípio da finalidade (Art. 6º LGPD).',
+    speed:1.0
+  },
+  {
+    id:'retencao_infinita', name:'ETERNO', color:'#FF8800',
+    quotes:['Apagar dado? Pra quê?','Guardei desde 2003.','Dado antigo é ouro.'],
+    tip:'Retenção sem prazo viola o princípio da necessidade.',
+    speed:0.8
+  },
+  {
+    id:'sem_base_legal', name:'JURÍDICO', color:'#FFAA00',
+    quotes:['Consentimento serve pra tudo!','É legítimo interesse, pode.','Lei é interpretativa.'],
+    tip:'Toda operação precisa de base legal (Art. 7º e 11º LGPD).',
+    speed:1.1
+  },
+  {
+    id:'compartilhamento', name:'COMPARTILHA', color:'#FF44AA',
+    quotes:['Mandei pro parceiro, suave.','É só uma integração.','Eles prometeram guardar.'],
+    tip:'Compartilhamento exige DPA e base legal específica.',
+    speed:0.9
+  },
+  {
+    id:'shadow_it', name:'SOMBRA', color:'#AA44FF',
+    quotes:['Subi em produção rapidinho.','É só um script local.','TI não precisa saber.'],
+    tip:'Shadow IT cria riscos de vazamento não rastreáveis.',
+    speed:1.2
+  },
+  {
+    id:'whatsapp', name:'ZÉZINHO', color:'#44DD44',
+    quotes:['É só uma planilhinha.','Todo mundo faz assim.','Grupo do trabalho é seguro.'],
+    tip:'Dados pessoais em apps não homologados = incidente potencial.',
+    speed:0.7
+  },
+  {
+    id:'consentimento_invalido', name:'MARKETING', color:'#FF6644',
+    quotes:['Checkbox marcado = conformidade!','Eles concordaram implicitamente.','Opt-out já basta.'],
+    tip:'Consentimento deve ser livre, específico, informado e inequívoco.',
+    speed:1.0
+  },
+  {
+    id:'bucket_publico', name:'CLOUD BOY', color:'#4488FF',
+    quotes:['Subi em produção rapidinho.','Acesso público é só por 5 min.','Esqueci de fechar... ops.'],
+    tip:'Bucket público é notificação obrigatória à ANPD.',
+    speed:1.3
+  },
+];
+
+// ============================================================
+// EVENTS (Random events that trigger during gameplay)
+// ============================================================
+
+const __DPO_SALT = 'mariDPO#1984!lgpd';
+function __dpoDecode(payload) {
+  const raw = atob(payload);
+  let out = '';
+  for (let i = 0; i < raw.length; i++) {
+    out += String.fromCharCode(raw.charCodeAt(i) ^ __DPO_SALT.charCodeAt(i % __DPO_SALT.length));
+  }
+  return decodeURIComponent(escape(out));
+}
+function __impactOf(choice) {
+  if (choice.impact) return choice.impact;
+  return {
+    score: choice.score || 0,
+    compliance: choice.compliance || 0,
+    reputation: choice.rep || 0,
+    risk: choice.risk || 0,
+    pressure: choice.pressure || 0,
+    titulares: choice.titulares || 0
+  };
+}
+function __impactScore(impact) {
+  return (impact.score || 0) + ((impact.compliance || 0) * 3) + ((impact.reputation || 0) * 2) - ((impact.risk || 0) * 2) - Math.max(0, (impact.pressure || 0) * 0.25);
+}
+function __shuffleChoices(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+const RANDOM_EVENTS = JSON.parse(__dpoDecode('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'));
+
+// ============================================================
+// PLAYER
+// ============================================================
+const player = {
+  gridX: 13, gridY: 10,
+  px: 0, py: 0,
+  dx: 0, dy: 0,
+  nextDx: 0, nextDy: 0,
+  mouthAngle: 0,
+  mouthDir: 1,
+  moving: false,
+  invincible: false,
+  invTimer: 0,
+};
+
+// ============================================================
+// GHOSTS AI
+// ============================================================
+const ghosts = [];
+
+function initGhosts() {
+  ghosts.length = 0;
+  const positions = [{x:13,y:9},{x:14,y:9},{x:13,y:11},{x:14,y:11}];
+  GHOST_DEFS.slice(0,4).forEach((def,i)=>{
+    const pos = positions[i] || positions[0];
+    ghosts.push({
+      def, gridX:pos.x, gridY:pos.y,
+      px:pos.x*CELL, py:pos.y*CELL,
+      dx:0, dy:0,
+      mode:'chase', // chase, scatter, frightened
+      frightTimer:0,
+      moveTimer:0,
+      moveInterval:300/def.speed,
+      lastQuote:0,
+    });
+  });
+}
+
+// ============================================================
+// CANVAS / RENDERING
+// ============================================================
+let canvas, ctx, CELL, maze, dotsLeft;
+
+function initCanvas() {
+  canvas = document.getElementById('game-canvas');
+  ctx = canvas.getContext('2d');
+
+  const area = document.getElementById('game-area');
+  const maxW = area.clientWidth;
+  const maxH = area.clientHeight - 35;
+
+  CELL = Math.floor(Math.min(maxW / MAZE_COLS, maxH / MAZE_ROWS));
+  if (CELL < 12) CELL = 12;
+  if (CELL > 28) CELL = 28;
+
+  canvas.width = MAZE_COLS * CELL;
+  canvas.height = MAZE_ROWS * CELL;
+
+  player.px = player.gridX * CELL;
+  player.py = player.gridY * CELL;
+}
+
+function drawMaze() {
+  // Background
+  ctx.fillStyle = '#040408';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (let r = 0; r < MAZE_ROWS; r++) {
+    for (let c = 0; c < MAZE_COLS; c++) {
+      const cell = maze[r][c];
+      const x = c * CELL, y = r * CELL;
+
+      if (cell === 1) {
+        // Wall
+        ctx.fillStyle = '#1E3A5F';
+        ctx.fillRect(x+1, y+1, CELL-2, CELL-2);
+        ctx.strokeStyle = '#2266AA';
+        ctx.lineWidth = 1;
+        ctx.shadowColor = '#2266AA';
+        ctx.shadowBlur = 4;
+        ctx.strokeRect(x+1, y+1, CELL-2, CELL-2);
+        ctx.shadowBlur = 0;
+      } else if (cell === 2) {
+        // Dot
+        const cr = CELL/2;
+        ctx.fillStyle = '#FFE000';
+        ctx.shadowColor = '#FFE000';
+        ctx.shadowBlur = 4;
+        ctx.beginPath();
+        ctx.arc(x+cr, y+cr, CELL*0.08, 0, Math.PI*2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else if (cell === 3) {
+        // Power pellet (pulsing)
+        const cr = CELL/2;
+        const pulse = Math.sin(Date.now()*0.005)*0.3+0.7;
+        ctx.fillStyle = '#FF00AA';
+        ctx.shadowColor = '#FF00AA';
+        ctx.shadowBlur = 10*pulse;
+        ctx.beginPath();
+        ctx.arc(x+cr, y+cr, CELL*0.2*pulse, 0, Math.PI*2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else if (cell === 5) {
+        // Document pickup
+        const cr = CELL/2;
+        ctx.fillStyle = '#00FF41';
+        ctx.shadowColor = '#00FF41';
+        ctx.shadowBlur = 6;
+        ctx.font = `${CELL*0.55}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('📄', x+cr, y+cr);
+        ctx.shadowBlur = 0;
+      }
+    }
+  }
+
+  // Department labels
+  ctx.font = `${Math.max(5,CELL*0.3)}px "Share Tech Mono"`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  DEPARTMENTS.forEach(dept => {
+    ctx.fillStyle = dept.color + '44';
+    ctx.fillText(dept.name, dept.x*CELL+2, dept.y*CELL+2);
+  });
+}
+
+function drawPlayer() {
+  if (player.invincible && Math.floor(Date.now()/100)%2===0) return;
+
+  const x = player.px + CELL/2;
+  const y = player.py + CELL/2;
+  const r = CELL * 0.42;
+
+  // Animate mouth
+  player.mouthAngle += 0.15 * player.mouthDir;
+  if (player.mouthAngle > 0.35 || player.mouthAngle < 0) player.mouthDir *= -1;
+
+  // Direction angle
+  let startAngle = player.mouthAngle;
+  let endAngle = Math.PI*2 - player.mouthAngle;
+  if (player.dx === 1) { startAngle += 0; endAngle += 0; }
+  else if (player.dx === -1) { startAngle += Math.PI; endAngle += Math.PI; }
+  else if (player.dy === 1) { startAngle += Math.PI/2; endAngle += Math.PI/2; }
+  else if (player.dy === -1) { startAngle -= Math.PI/2; endAngle -= Math.PI/2; }
+
+  // Glow
+  ctx.shadowColor = STATE.powerup ? '#FF00AA' : '#FFE000';
+  ctx.shadowBlur = STATE.powerup ? 20 : 12;
+
+  ctx.fillStyle = STATE.powerup ? '#FF88FF' : '#FFE000';
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.arc(x, y, r, startAngle, endAngle);
+  ctx.closePath();
+  ctx.fill();
+
+  // DPO text on body
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#000';
+  ctx.font = `bold ${Math.max(5,CELL*0.22)}px "Press Start 2P"`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('D', x, y);
+}
+
+function drawGhost(ghost) {
+  const x = ghost.px;
+  const y = ghost.py;
+  const c = CELL;
+  const color = ghost.mode === 'frightened' ? '#4444FF' : ghost.def.color;
+
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 8;
+
+  // Body
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x+c/2, y+c*0.45, c*0.42, Math.PI, 0);
+  ctx.lineTo(x+c*0.92, y+c*0.9);
+  // Wavy bottom
+  const segs = 3;
+  for(let i=segs;i>=0;i--) {
+    const bx = x+c*0.92-(i*(c*0.92-c*0.08)/segs);
+    const by = i%2===0 ? y+c*0.9 : y+c*0.75;
+    ctx.lineTo(bx, by);
+  }
+  ctx.lineTo(x+c*0.08, y+c*0.9);
+  ctx.closePath();
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle = '#FFF';
+  ctx.beginPath();
+  ctx.ellipse(x+c*0.33, y+c*0.4, c*0.1, c*0.13, 0, 0, Math.PI*2);
+  ctx.ellipse(x+c*0.67, y+c*0.4, c*0.1, c*0.13, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  if (ghost.mode !== 'frightened') {
+    ctx.fillStyle = '#222';
+    ctx.beginPath();
+    ctx.arc(x+c*0.35, y+c*0.4, c*0.06, 0, Math.PI*2);
+    ctx.arc(x+c*0.65, y+c*0.4, c*0.06, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  ctx.shadowBlur = 0;
+
+  // Name label
+  ctx.fillStyle = color + 'CC';
+  ctx.font = `${Math.max(4,c*0.2)}px "Press Start 2P"`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText(ghost.def.name.substring(0,6), x+c/2, y+c+1);
+}
+
+function render() {
+  drawMaze();
+  drawPlayer();
+  ghosts.forEach(drawGhost);
+}
+
+// ============================================================
+// MOVEMENT
+// ============================================================
+function setDir(dx, dy) {
+  if (!STATE.gameRunning || STATE.phase !== 'game' || STATE.paused) return;
+  player.nextDx = dx;
+  player.nextDy = dy;
+  try { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch(e) {}
+}
+
+function canMove(gx, gy) {
+  if (gx < 0 || gx >= MAZE_COLS || gy < 0 || gy >= MAZE_ROWS) return false;
+  return maze[gy][gx] !== 1;
+}
+
+let lastMove = 0;
+const MOVE_INTERVAL = 150;
+
+function updatePlayer(dt) {
+  const now = Date.now();
+  if (now - lastMove < MOVE_INTERVAL) return;
+  lastMove = now;
+
+  // Try to switch to next direction
+  const nx = player.gridX + player.nextDx;
+  const ny = player.gridY + player.nextDy;
+  if (canMove(nx, ny)) {
+    player.dx = player.nextDx;
+    player.dy = player.nextDy;
+  }
+
+  // Move in current direction
+  const mx = player.gridX + player.dx;
+  const my = player.gridY + player.dy;
+  if (canMove(mx, my)) {
+    player.gridX = mx;
+    player.gridY = my;
+    player.px = player.gridX * CELL;
+    player.py = player.gridY * CELL;
+
+    // Collect item
+    const cell = maze[player.gridY][player.gridX];
+    if (cell === 2) {
+      maze[player.gridY][player.gridX] = 0;
+      dotsLeft--;
+      STATE.score += 10;
+      STATE.compliance = Math.min(100, STATE.compliance + 0.3);
+      playSFX('coin');
+    } else if (cell === 3) {
+      // Power pellet
+      maze[player.gridY][player.gridX] = 0;
+      dotsLeft--;
+      activatePowerup();
+      playSFX('powerup');
+    } else if (cell === 5) {
+      // Document
+      maze[player.gridY][player.gridX] = 0;
+      collectDocument();
+      playSFX('collect');
+    }
+  }
+
+  // Update pixel pos smoothly
+  player.px = player.gridX * CELL;
+  player.py = player.gridY * CELL;
+}
+
+function activatePowerup() {
+  const pups = ['RIPD','ANONIMIZAÇÃO','CRIPTOGRAFIA','GOVERNANÇA','MINIMIZAÇÃO'];
+  const pup = pups[Math.floor(Math.random()*pups.length)];
+  STATE.powerup = pup;
+  STATE.powerupTimer = 8000;
+  document.getElementById('val-power').textContent = pup;
+  document.getElementById('val-power').style.color = 'var(--neon-pink)';
+
+  // Frighten ghosts
+  ghosts.forEach(g => { g.mode = 'frightened'; g.frightTimer = 8000; });
+
+  addLog(`💊 POWER-UP: ${pup} ativado!`, 'good');
+  showNotif(`💊 ${pup} ATIVADO!`, 'good');
+
+  // Apply effect
+  switch(pup) {
+    case 'RIPD': STATE.risk = Math.max(0, STATE.risk-15); addLog('RIPD revela riscos ocultos. Risco -15.','good'); break;
+    case 'ANONIMIZAÇÃO': STATE.titulares = Math.max(0,Math.floor(STATE.titulares*0.7)); addLog('Anonimização reduz impacto nos titulares.','good'); break;
+    case 'CRIPTOGRAFIA': addLog('Fantasmas desacelerados por criptografia.','good'); break;
+    case 'GOVERNANÇA': STATE.compliance = Math.min(100,STATE.compliance+5); addLog('Governança estabiliza o compliance.','good'); break;
+    case 'MINIMIZAÇÃO': STATE.risk = Math.max(0,STATE.risk-10); addLog('Minimização reduz superfície de dados.','good'); break;
+  }
+}
+
+function collectDocument() {
+  const docs = [
+    {name:'RIPD do Setor de RH', ctrl:'ripd', bonus:15},
+    {name:'DPA com Parceiro', ctrl:'dpa', bonus:12},
+    {name:'Política de Privacidade', ctrl:'governanca', bonus:10},
+    {name:'Inventário de Dados', ctrl:'classificacao', bonus:12},
+    {name:'Formulário de Consentimento', ctrl:'consentimento', bonus:15},
+    {name:'Contrato com Cláusula LGPD', ctrl:'dpa', bonus:8},
+    {name:'Relatório de Retenção', ctrl:'retencao', bonus:10},
+    {name:'Privacy by Design Doc', ctrl:'privacy_by_design', bonus:14},
+  ];
+  const doc = docs[Math.floor(Math.random()*docs.length)];
+  const ctrl = CONTROLS.find(c=>c.id===doc.ctrl);
+
+  STATE.score += doc.bonus * 10;
+  STATE.compliance = Math.min(100, STATE.compliance + doc.bonus/5);
+  STATE.docsCollected++;
+
+  if (!STATE.inventory.includes(ctrl.name)) STATE.inventory.push(ctrl.name);
+  addLog(`📄 Doc coletado: ${doc.name}`, 'good');
+  showNotif(`📄 ${doc.name}\n+${doc.bonus} compliance`, 'good');
+  updateInventory();
+}
+
+// ============================================================
+// GHOST AI
+// ============================================================
+function updateGhosts(dt) {
+  ghosts.forEach(ghost => {
+    ghost.moveTimer += dt;
+    if (ghost.moveTimer < ghost.moveInterval) return;
+    ghost.moveTimer = 0;
+
+    if (ghost.mode === 'frightened') {
+      ghost.frightTimer -= ghost.moveInterval;
+      if (ghost.frightTimer <= 0) ghost.mode = 'chase';
+    }
+
+    // Random movement with basic chase
+    const dirs = [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}];
+    let options = dirs.filter(d => canMove(ghost.gridX+d.dx, ghost.gridY+d.dy));
+
+    if (options.length === 0) return;
+
+    if (ghost.mode === 'chase' && Math.random() > 0.4) {
+      // Move towards player
+      options.sort((a,b) => {
+        const da = Math.abs((ghost.gridX+a.dx)-player.gridX)+Math.abs((ghost.gridY+a.dy)-player.gridY);
+        const db = Math.abs((ghost.gridX+b.dx)-player.gridX)+Math.abs((ghost.gridY+b.dy)-player.gridY);
+        return da-db;
+      });
+    } else {
+      // Random
+      options = [options[Math.floor(Math.random()*options.length)]];
+    }
+
+    const dir = options[0];
+    ghost.gridX += dir.dx;
+    ghost.gridY += dir.dy;
+    ghost.px = ghost.gridX * CELL;
+    ghost.py = ghost.gridY * CELL;
+
+    // Quote occasionally
+    if (Date.now() - ghost.lastQuote > 5000 && Math.random() < 0.1) {
+      ghost.lastQuote = Date.now();
+      const q = ghost.def.quotes[Math.floor(Math.random()*ghost.def.quotes.length)];
+      addLog(`👻 ${ghost.def.name}: "${q}"`, 'ghost');
+    }
+
+    // Check collision with player
+    if (ghost.gridX === player.gridX && ghost.gridY === player.gridY) {
+      if (ghost.mode === 'frightened') {
+        // Eat ghost
+        eatGhost(ghost);
+      } else if (!player.invincible) {
+        hitPlayer(ghost);
+      }
+    }
+  });
+}
+
+function eatGhost(ghost) {
+  STATE.score += 200;
+  STATE.ghostsEaten++;
+  STATE.compliance = Math.min(100, STATE.compliance + 5);
+  addLog(`✅ Risco eliminado: ${ghost.def.name}. +200pts!`, 'good');
+  showNotif(`✅ ${ghost.def.name}\nELIMINADO! +200`, 'good');
+  playSFX('ghost-eat');
+  // Reset ghost
+  ghost.gridX = 13; ghost.gridY = 9;
+  ghost.mode = 'chase';
+  ghost.frightTimer = 0;
+}
+
+function hitPlayer(ghost) {
+  if (player.invincible) return;
+  STATE.lives--;
+  STATE.compliance = Math.max(0, STATE.compliance - 15);
+  STATE.risk = Math.min(100, STATE.risk + 20);
+  STATE.titulares += Math.floor(Math.random()*500)+100;
+  addLog(`💀 INCIDENTE! ${ghost.def.name} te acertou! -15% compliance`, 'danger');
+  addLog(`💡 DICA: ${ghost.def.tip}`, 'info');
+  showNotif(`💀 INCIDENTE!\n${ghost.def.name}`, 'danger');
+  playSFX('hurt');
+
+  player.invincible = true;
+  player.invTimer = 3000;
+
+  updateLives();
+
+  if (STATE.lives <= 0) {
+    setTimeout(()=>endGame(false), 1500);
+  } else {
+    // Show ghost tip
+    triggerGhostEvent(ghost);
+  }
+}
+
+function triggerGhostEvent(ghost) {
+  STATE.paused = true;
+  showModal({
+    title:`👻 INCIDENTE: ${ghost.def.name}`,
+    type:'danger',
+    body:`<p class="ghost-quote">"${ghost.def.quotes[0]}"</p>
+    <p>Este fantasma representa: <span class="highlight">${ghost.def.name.toLowerCase()}</span></p>
+    <p class="good">${ghost.def.tip}</p>
+    <p>Compliance perdido: <span class="danger">-15%</span>. Titulares afetados aumentaram.</p>`,
+    choices:[{text:'▶ Registrar ocorrência, abrir ação corretiva e anexar lição aprendida ao dossiê.', impact:{score:0, compliance:2, risk:-1}, log:'Ocorrência documentada e ação corretiva aberta.'}]
+  });
+}
+
+// ============================================================
+// MAIN GAME LOOP
+// ============================================================
+let lastTime = 0;
+let gameLoop;
+let eventTimer = 0;
+let EVENT_INTERVAL = 30000; // 30s between events
+
+function loop(ts) {
+  if (!STATE.gameRunning) return;
+  const dt = ts - lastTime;
+  lastTime = ts;
+
+  if (!STATE.paused) {
+    updatePlayer(dt);
+    updateGhosts(dt);
+
+    // Timer
+    STATE.timeLeft = Math.max(0, STATE.timeLeft - dt/1000);
+
+    // Powerup timer
+    if (STATE.powerupTimer > 0) {
+      STATE.powerupTimer -= dt;
+      if (STATE.powerupTimer <= 0) {
+        STATE.powerup = null;
+        document.getElementById('val-power').textContent = '—';
+        document.getElementById('val-power').style.color = '#446';
+        ghosts.forEach(g => { if(g.mode==='frightened') g.mode='chase'; });
+      }
+    }
+
+    // Invincible timer
+    if (player.invincible) {
+      player.invTimer -= dt;
+      if (player.invTimer <= 0) player.invincible = false;
+    }
+
+    // Random event timer
+    eventTimer += dt;
+    if (eventTimer >= EVENT_INTERVAL && !STATE.paused) {
+      eventTimer = 0;
+      EVENT_INTERVAL = 20000 + Math.random()*15000;
+      triggerRandomEvent();
+    }
+
+    // Level up when dots clear
+    if (dotsLeft <= 0) levelUp();
+
+    // Pressure increases over time
+    STATE.pressure = Math.min(100, STATE.pressure + dt*0.005);
+
+    // Time out
+    if (STATE.timeLeft <= 0) endGame(STATE.compliance >= 50);
+
+    updateHUD();
+  }
+
+  render();
+  gameLoop = requestAnimationFrame(loop);
+}
+
+// ============================================================
+// HUD UPDATE
+// ============================================================
+function updateHUD() {
+  // Compliance
+  const compEl = document.getElementById('bar-compliance');
+  const compVal = document.getElementById('val-compliance');
+  const compTop = document.getElementById('val-comp-top');
+  if (compEl) compEl.style.width = STATE.compliance+'%';
+  if (compVal) {
+    compVal.textContent = Math.round(STATE.compliance)+'%';
+    compVal.className = 'hud-value ' + (STATE.compliance>=70?'good':STATE.compliance>=40?'warning':'danger');
+  }
+  if (compTop) compTop.textContent = Math.round(STATE.compliance)+'%';
+
+  // Risk
+  const riskEl = document.getElementById('bar-risk');
+  const riskVal = document.getElementById('val-risk');
+  if (riskEl) riskEl.style.width = STATE.risk+'%';
+  if (riskVal) {
+    const labels = ['BAIXO','MODERADO','ALTO','CRÍTICO'];
+    const idx = STATE.risk<25?0:STATE.risk<50?1:STATE.risk<75?2:3;
+    riskVal.textContent = labels[idx];
+    riskVal.className = 'hud-value '+(idx<2?'good':idx<3?'warning':'danger');
+  }
+
+  // Reputation
+  const repEl = document.getElementById('bar-rep');
+  const repVal = document.getElementById('val-rep');
+  if (repEl) repEl.style.width = STATE.reputation+'%';
+  if (repVal) {
+    const labels = ['PÉSSIMA','RUIM','OK','BOA','EXCELENTE'];
+    const idx = Math.floor(STATE.reputation/25);
+    repVal.textContent = labels[Math.min(4,idx)];
+    repVal.className = 'hud-value '+(STATE.reputation>=60?'good':STATE.reputation>=30?'warning':'danger');
+  }
+
+  // Pressure
+  const presEl = document.getElementById('bar-pressure');
+  const presVal = document.getElementById('val-pressure');
+  if (presEl) presEl.style.width = STATE.pressure+'%';
+  if (presVal) {
+    const labels = ['TRANQUILA','CRESCENDO','INTENSA','CAÓTICA'];
+    const idx = STATE.pressure<25?0:STATE.pressure<50?1:STATE.pressure<75?2:3;
+    presVal.textContent = labels[idx];
+    presVal.className = 'hud-value '+(idx<1?'good':idx<2?'warning':'danger');
+  }
+
+  // Others
+  const titEl = document.getElementById('val-titulares');
+  if (titEl) { titEl.textContent = STATE.titulares.toLocaleString('pt-BR'); }
+
+  // Timer
+  const mins = Math.floor(STATE.timeLeft/60);
+  const secs = Math.floor(STATE.timeLeft%60);
+  const timeStr = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+  const timerEl = document.getElementById('val-timer');
+  const timerTop = document.getElementById('val-timer-top');
+  if (timerEl) { timerEl.textContent = timeStr; timerEl.className='hud-value '+(STATE.timeLeft<60?'danger':STATE.timeLeft<120?'warning':''); }
+  if (timerTop) timerTop.textContent = timeStr;
+
+  // Level
+  const lvlEl = document.getElementById('val-level');
+  if (lvlEl) lvlEl.textContent = STATE.level;
+
+  // Score
+  const scoreEl = document.getElementById('val-score');
+  const scoreTop = document.getElementById('val-score-top');
+  if (scoreEl) scoreEl.textContent = STATE.score.toLocaleString();
+  if (scoreTop) scoreTop.textContent = STATE.score.toLocaleString();
+
+  // Department
+  updateDept();
+
+  // Ghost status
+  updateGhostStatus();
+}
+
+function updateDept() {
+  let currentDept = '—';
+  DEPARTMENTS.forEach(dept => {
+    if (Math.abs(player.gridX-dept.x)<4 && Math.abs(player.gridY-dept.y)<4) {
+      currentDept = dept.name;
+    }
+  });
+  const el = document.getElementById('val-dept');
+  if (el) el.textContent = currentDept;
+}
+
+function updateGhostStatus() {
+  const el = document.getElementById('ghost-status');
+  if (!el) return;
+  el.innerHTML = ghosts.map(g=>
+    `<span style="color:${g.mode==='frightened'?'#4444FF':g.def.color}">${g.def.name}: ${g.mode==='frightened'?'ASSUSTADO':'ATIVO'}</span>`
+  ).join('<br>');
+}
+
+function updateInventory() {
+  const el = document.getElementById('inventory-list');
+  if (!el) return;
+  if (STATE.inventory.length === 0) {
+    el.innerHTML = 'Nenhum controle coletado.';
+    return;
+  }
+  el.innerHTML = STATE.inventory.map(i=>`<span style="color:var(--neon-green)">✓ ${i}</span>`).join('<br>');
+}
+
+function updateLives() {
+  const el = document.getElementById('lives-row');
+  if (!el) return;
+  el.innerHTML = '';
+  for (let i=0;i<STATE.lives;i++) {
+    el.innerHTML += '<div class="life-icon"></div>';
+  }
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function showModal(config) {
+  const overlay = document.getElementById('modal-overlay');
+  const box = document.getElementById('modal-box');
+  const header = document.getElementById('modal-header');
+  const body = document.getElementById('modal-body');
+  const choices = document.getElementById('modal-choices');
+
+  box.className = 'modal-box ' + (config.type==='danger'?'danger-modal':config.type==='good'?'good-modal':config.type==='warn'?'warn-modal':'');
+  header.textContent = config.title;
+  body.innerHTML = config.body;
+  choices.innerHTML = '';
+
+  __shuffleChoices(config.choices || []).forEach(choice => {
+    const impact = __impactOf(choice);
+    const composite = __impactScore(impact);
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = choice.t || choice.text;
+    btn.onclick = () => {
+      if (impact.score) STATE.score += impact.score;
+      if (impact.compliance) STATE.compliance = Math.max(0, Math.min(100, STATE.compliance + impact.compliance));
+      if (impact.reputation) STATE.reputation = Math.max(0, Math.min(100, STATE.reputation + impact.reputation));
+      if (impact.risk) STATE.risk = Math.max(0, Math.min(100, STATE.risk + impact.risk));
+      if (impact.pressure) STATE.pressure = Math.max(0, Math.min(100, STATE.pressure + impact.pressure));
+      if (impact.titulares) STATE.titulares += impact.titulares;
+
+      const logMsg = choice.log || 'Decisão registrada no dossiê do DPO.';
+      const logType = composite >= 18 ? 'good' : composite >= 0 ? 'warn' : 'danger';
+      addLog((logType === 'good' ? '✅ ' : logType === 'warn' ? '⚠ ' : '🚨 ') + logMsg, logType);
+
+      playSFX(logType === 'good' ? 'good' : logType === 'warn' ? 'event' : 'danger');
+      closeModal();
+
+      if (logType === 'good') {
+        showNotif(`DECISÃO SÓLIDA\nRisco documentado`, 'good');
+      } else if (logType === 'warn') {
+        showNotif(`DECISÃO DEFENSÁVEL\nmas com tradeoff`, 'warn');
+      } else {
+        showNotif(`RISCO REGULATÓRIO\nAUMENTOU`, 'danger');
+      }
+      saveSnapshot();
+      if (typeof choice.action === 'function') {
+        setTimeout(() => choice.action(), 80);
+      }
+    };
+    choices.appendChild(btn);
+  });
+
+  overlay.classList.add('active');
+  playSFX('event');
+  STATE.paused = true;
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('active');
+  STATE.paused = false;
+}
+
+// ============================================================
+// RANDOM EVENTS
+// ============================================================
+function triggerRandomEvent() {
+  const events = [...RANDOM_EVENTS];
+  const ev = events[Math.floor(Math.random()*events.length)];
+  showModal(ev);
+  addLog(`🔔 EVENTO: ${ev.title}`, 'warn');
+}
+
+
+function saveSnapshot() {
+  try {
+    localStorage.setItem('dpo_man_save', JSON.stringify({
+      score: STATE.score,
+      compliance: STATE.compliance,
+      risk: STATE.risk,
+      reputation: STATE.reputation,
+      pressure: STATE.pressure,
+      level: STATE.level,
+      playerName: STATE.playerName,
+      date: new Date().toISOString()
+    }));
+  } catch(e) {}
+}
+
+// ============================================================
+// LOG
+// ============================================================
+function addLog(msg, type='info') {
+  const log = document.getElementById('event-log');
+  if (!log) return;
+  const el = document.createElement('div');
+  el.className = 'log-entry ' + type;
+  el.textContent = msg;
+  log.insertBefore(el, log.firstChild);
+  // Keep only last 50
+  while (log.children.length > 50) log.removeChild(log.lastChild);
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+function showNotif(msg, type='info') {
+  const container = document.getElementById('notifications');
+  const el = document.createElement('div');
+  el.className = 'notif ' + type;
+  el.style.borderColor = type==='danger'?'var(--neon-red)':type==='good'?'var(--neon-green)':type==='warn'?'var(--neon-orange)':'var(--neon-cyan)';
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(()=>el.remove(), 3200);
+}
+
+// ============================================================
+// LEVEL UP
+// ============================================================
+function levelUp() {
+  STATE.level++;
+  STATE.score += 500;
+  STATE.compliance = Math.min(100, STATE.compliance + 5);
+  addLog(`⬆️ NÍVEL ${STATE.level}! Novos fantasmas aparecem.`, 'good');
+  playSFX('win');
+
+  // Reset maze
+  maze = buildMaze();
+  dotsLeft = countDots();
+
+  // Add more ghosts at higher levels
+  if (STATE.level === 2 && ghosts.length < 6) {
+    ghosts.push({
+      def:GHOST_DEFS[4], gridX:5, gridY:5,
+      px:5*CELL, py:5*CELL, dx:0,dy:0,
+      mode:'chase', frightTimer:0, moveTimer:0,
+      moveInterval:250, lastQuote:0
+    });
+  }
+  if (STATE.level === 3 && ghosts.length < 7) {
+    ghosts.push({
+      def:GHOST_DEFS[5], gridX:22, gridY:5,
+      px:22*CELL, py:5*CELL, dx:0,dy:0,
+      mode:'chase', frightTimer:0, moveTimer:0,
+      moveInterval:230, lastQuote:0
+    });
+    EVENT_INTERVAL = 15000;
+  }
+
+  showModal({
+    title:`⬆️ NÍVEL ${STATE.level} — NOVO DEPARTAMENTO ABERTO`,
+    type:'good',
+    body:`<p>Você limpou o andar anterior. A auditoria continua...</p>
+    <p>Nível ${STATE.level === 2 ? 'MÉDIO' : 'AVANÇADO'}: ${STATE.level===2?'Novos riscos emergem. Shadow IT detectado no setor de TI.':'Caos corporativo completo. CEO quer resultados. ANPD está monitorando.'}</p>
+    <p class="good">+500 pts | +5% compliance</p>
+    <p class="ghost-quote">${STATE.level===2?'"Não vejo por que precisamos de um DPO pra TUDO isso."':'Diretor Financeiro: "Qual o ROI da privacidade? Pergunta séria."'}</p>`,
+    choices:[{text:`▶ CONTINUAR — NÍVEL ${STATE.level}`, impact:{score:0, compliance:0}, log:`Avançando para nível ${STATE.level}.`}]
+  });
+}
+
+function countDots() {
+  let n=0;
+  for(let r=0;r<MAZE_ROWS;r++) for(let c=0;c<MAZE_COLS;c++) {
+    if(maze[r][c]===2||maze[r][c]===3||maze[r][c]===5) n++;
+  }
+  return n;
+}
+
+// ============================================================
+// END GAME
+// ============================================================
+function endGame(win) {
+  STATE.gameRunning = false;
+  if (gameLoop) cancelAnimationFrame(gameLoop);
+  if (bgLoopTimeout) clearTimeout(bgLoopTimeout);
+
+  // Save to localStorage
+  const saveData = {
+    score: STATE.score,
+    compliance: STATE.compliance,
+    level: STATE.level,
+    playerName: STATE.playerName,
+    date: new Date().toISOString(),
+  };
+  localStorage.setItem('dpo_man_save', JSON.stringify(saveData));
+
+  playSFX(win?'win':'death');
+
+  // Determine ending
+  let ending, verdict, verdictColor;
+  const comp = Math.round(STATE.compliance);
+
+  if (comp >= 90) {
+    ending = '🏆 EMPRESA REFERÊNCIA EM PRIVACIDADE';
+    verdict = `Parabéns! A empresa se tornou referência em proteção de dados.<br>
+    ANPD publicou case de sucesso. CEO ganhou prêmio. Você virou celebridade no meio DPO.<br>
+    <span style="color:var(--neon-green)">A imprensa diz: "Empresa X é a Apple da privacidade."</span><br>
+    Nem você acreditou.`;
+    verdictColor = 'var(--neon-green)';
+  } else if (comp >= 70) {
+    ending = '✅ APROVADO NA AUDITORIA';
+    verdict = `A empresa passou na auditoria com folga.<br>
+    ANPD satisfeita. Alguns fantasmas ainda rondando os corredores mas sob controle.<br>
+    <span style="color:var(--neon-green)">Diretor Financeiro: "Que bom que existe DPO. Eu sempre apoiei."</span><br>
+    (O mesmo cara que negou 3 reuniões e sumiu no Teams por 6 meses.)`;
+    verdictColor = 'var(--neon-green)';
+  } else if (comp >= 50) {
+    ending = '⚠️ APROVADO COM RESSALVAS';
+    verdict = `A auditoria passou... por pouco.<br>
+    ANPD emitiu recomendações. Empresa tem 90 dias para corrigir.<br>
+    <span style="color:var(--neon-orange)">CEO: "Então estamos ótimos? Ótimo. Pode fechar."</span><br>
+    Marketing já está planejando campanha com o resultado. Deus tenha piedade.`;
+    verdictColor = 'var(--neon-orange)';
+  } else if (comp >= 30) {
+    ending = '❌ MULTA REGULATÓRIA';
+    verdict = `ANPD aplicou multa de R$ 2% do faturamento.<br>
+    Conselho Fiscal reuniu emergencial. CEO deu entrevista sem preparação.<br>
+    <span style="color:var(--neon-red)">CEO no G1: "A LGPD é muito específica demais, sabe?"</span><br>
+    DPO (você) colocou no currículo "desafio superado". Nem você acredita.`;
+    verdictColor = 'var(--neon-red)';
+  } else {
+    ending = '💀 COLAPSO TOTAL';
+    verdict = `Empresa suspensa pela ANPD. Ação civil coletiva dos titulares.<br>
+    Vazamento viralizou. CEO apareceu no Fantástico.<br>
+    <span style="color:var(--neon-red)">CEO no Fantástico: "Hackers sofisticadíssimos." (Era uma planilha no WhatsApp.)</span><br>
+    DPO misteriosamente desapareceu. Última mensagem: "Eu avisei."`;
+    verdictColor = 'var(--neon-red)';
+  }
+
+  // Show end screen
+  showScreen('screen-end');
+
+  document.getElementById('end-title').textContent = ending;
+  document.getElementById('end-title').style.color = verdictColor;
+  document.getElementById('end-title').style.textShadow = `0 0 20px ${verdictColor}`;
+
+  document.getElementById('end-compliance').textContent = comp+'%';
+  document.getElementById('end-compliance').style.color = verdictColor;
+  document.getElementById('end-score').textContent = STATE.score.toLocaleString();
+  document.getElementById('end-titulares').textContent = STATE.titulares.toLocaleString('pt-BR');
+  document.getElementById('end-level').textContent = STATE.level;
+
+  const verdictEl = document.getElementById('end-verdict');
+  verdictEl.innerHTML = verdict;
+  verdictEl.style.borderColor = verdictColor;
+  verdictEl.style.color = verdictColor;
+
+  // Certificate button/status
+  const certBtn = document.getElementById('btn-certificate');
+  const certStatus = document.getElementById('certificate-status');
+  if (certBtn) {
+    certBtn.style.display = comp >= 70 ? 'inline-block' : 'none';
+  }
+  if (certStatus) {
+    certStatus.innerHTML = comp >= 70
+      ? '🏆 Certificado liberado: conformidade final mínima atingida.'
+      : `🔒 Certificado bloqueado: é necessário atingir pelo menos 70% de conformidade final. Resultado atual: ${comp}%.`;
+  }
+}
+
+function finishAuditManual() {
+  if (!STATE.gameRunning || STATE.phase !== 'game') return;
+  const comp = Math.round(STATE.compliance);
+  showModal({
+    title:'📋 ENCERRAR AUDITORIA?',
+    type: comp >= 70 ? 'good' : 'warn',
+    body:`<p>Você está prestes a concluir a auditoria com <span class="highlight">${comp}%</span> de conformidade.</p>
+    <p>O certificado só é liberado com <span class="good">70% ou mais</span>.</p>
+    <p class="ghost-quote">Diretoria: "Pode fechar agora? Tenho uma reunião estratégica chamada almoço."</p>`,
+    choices:[
+      {text:'▶ Encerrar agora, consolidar evidências e emitir o resultado formal da auditoria.', impact:{score:0, compliance:0}, log:'Auditoria encerrada manualmente.', action:()=>endGame(comp>=50)},
+      {text:'▶ Continuar a coleta, buscar mais controles e reforçar o dossiê de privacidade.', impact:{score:0, compliance:0}, log:'Auditoria continuada para reforçar evidências.'}
+    ]
+  });
+}
+
+// ============================================================
+// CERTIFICATE GENERATOR
+// ============================================================
+function generateCertificate() {
+  const canvas = document.getElementById('certificate-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const comp = Math.round(STATE.compliance);
+  if (comp < 70) {
+    showNotif('CERTIFICADO BLOQUEADO\nConformidade mínima: 70%', 'danger');
+    return;
+  }
+
+  ctx.clearRect(0,0,W,H);
+
+  const bg = ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#03030A');
+  bg.addColorStop(0.32,'#101020');
+  bg.addColorStop(0.65,'#070712');
+  bg.addColorStop(1,'#020208');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0,0,W,H);
+
+  // Subtle holographic glow
+  const holo = ctx.createRadialGradient(W*0.2,H*0.15,20,W*0.5,H*0.45,W*0.9);
+  holo.addColorStop(0,'rgba(0,255,255,0.20)');
+  holo.addColorStop(0.45,'rgba(255,0,170,0.10)');
+  holo.addColorStop(1,'rgba(255,224,0,0.04)');
+  ctx.fillStyle = holo;
+  ctx.fillRect(0,0,W,H);
+
+  // Micro-grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+  ctx.lineWidth = 1;
+  for(let x=0;x<W;x+=18){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=18){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  // Outer premium frame
+  const frame = ctx.createLinearGradient(40,40,W-40,H-40);
+  frame.addColorStop(0,'#FFE000');
+  frame.addColorStop(0.25,'#FFFFFF');
+  frame.addColorStop(0.55,'#00FFFF');
+  frame.addColorStop(0.82,'#FF00AA');
+  frame.addColorStop(1,'#FFE000');
+  ctx.strokeStyle = frame;
+  ctx.lineWidth = 7;
+  ctx.shadowColor = '#FFE000';
+  ctx.shadowBlur = 24;
+  ctx.strokeRect(26,26,W-52,H-52);
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = 'rgba(255,224,0,0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(46,46,W-92,H-92);
+  ctx.strokeStyle = 'rgba(0,255,255,0.22)';
+  ctx.strokeRect(58,58,W-116,H-116);
+
+  // Corner ornaments
+  function ornament(x,y,sx,sy){
+    ctx.save(); ctx.translate(x,y); ctx.scale(sx,sy);
+    ctx.strokeStyle='#FFE000'; ctx.lineWidth=2; ctx.shadowColor='#FFE000'; ctx.shadowBlur=12;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(92,0); ctx.moveTo(0,0); ctx.lineTo(0,92); ctx.stroke();
+    ctx.strokeStyle='rgba(0,255,255,0.65)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(18,16); ctx.lineTo(78,16); ctx.moveTo(16,18); ctx.lineTo(16,78); ctx.stroke();
+    ctx.restore(); ctx.shadowBlur=0;
+  }
+  ornament(36,36,1,1); ornament(W-36,36,-1,1); ornament(36,H-36,1,-1); ornament(W-36,H-36,-1,-1);
+
+  // Pac seal top
+  ctx.fillStyle='#FFE000'; ctx.shadowColor='#FFE000'; ctx.shadowBlur=22;
+  ctx.beginPath(); ctx.moveTo(W/2,70); ctx.arc(W/2,70,30,0.38,Math.PI*2-0.38); ctx.closePath(); ctx.fill(); ctx.shadowBlur=0;
+  ctx.fillStyle='#05050F'; ctx.beginPath(); ctx.arc(W/2+9,60,4,0,Math.PI*2); ctx.fill();
+
+  ctx.textAlign='center';
+  ctx.shadowColor='#FFE000'; ctx.shadowBlur=22;
+  ctx.fillStyle='#FFE000'; ctx.font='bold 34px "Press Start 2P", monospace';
+  ctx.fillText('CERTIFICADO', W/2, 125);
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#00FFFF'; ctx.shadowColor='#00FFFF'; ctx.shadowBlur=10;
+  ctx.font='10px "Press Start 2P", monospace';
+  ctx.fillText('DPO-MAN · THE COMPLIANCE MAZE', W/2, 150);
+  ctx.shadowBlur=0;
+
+  ctx.strokeStyle='rgba(255,224,0,0.55)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(90,170); ctx.lineTo(W-90,170); ctx.stroke();
+
+  ctx.fillStyle='rgba(220,225,235,0.82)'; ctx.font='11px "Share Tech Mono", monospace';
+  ctx.fillText('certifica que', W/2, 198);
+
+  const name = (STATE.playerName || 'DPO CORAJOSO').toUpperCase();
+  ctx.fillStyle='#FFFFFF'; ctx.shadowColor='#FFFFFF'; ctx.shadowBlur=12;
+  ctx.font=`bold ${Math.min(34, 560 / Math.max(name.length,8))}px "Press Start 2P", monospace`;
+  ctx.fillText(name, W/2, 238); ctx.shadowBlur=0;
+
+  const nameW=Math.min(ctx.measureText(name).width+72,W-160);
+  ctx.strokeStyle='rgba(255,224,0,0.85)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(W/2-nameW/2,252); ctx.lineTo(W/2+nameW/2,252); ctx.stroke();
+
+  ctx.fillStyle='rgba(220,225,235,0.82)'; ctx.font='10px "Share Tech Mono", monospace';
+  ctx.fillText('concluiu com aproveitamento o treinamento prático de governança, privacidade e conformidade regulatória', W/2, 282);
+
+  ctx.fillStyle='#00FFFF'; ctx.shadowColor='#00FFFF'; ctx.shadowBlur=10;
+  ctx.font='bold 13px "Press Start 2P", monospace';
+  ctx.fillText('DPO CORPORATIVO · LGPD NA PRÁTICA', W/2, 310); ctx.shadowBlur=0;
+
+  // Stats cards
+  const stats=[['COMPLIANCE', comp+'%'],['SCORE', STATE.score.toLocaleString('pt-BR')],['NÍVEL', String(STATE.level)],['CARGA', '2h']];
+  const startX=100, cardW=(W-200)/4, cardH=58;
+  stats.forEach((s,i)=>{
+    const x=startX+i*cardW+8, y=337;
+    ctx.fillStyle='rgba(5,12,24,0.78)'; ctx.fillRect(x,y,cardW-16,cardH);
+    ctx.strokeStyle=i===0?'rgba(0,255,65,0.7)':'rgba(255,224,0,0.35)'; ctx.lineWidth=1.5; ctx.strokeRect(x,y,cardW-16,cardH);
+    ctx.fillStyle=i===0?'#00FF41':'#FFE000'; ctx.shadowColor=ctx.fillStyle; ctx.shadowBlur=8;
+    ctx.font='bold 13px "Press Start 2P", monospace'; ctx.fillText(s[1], x+(cardW-16)/2, y+26); ctx.shadowBlur=0;
+    ctx.fillStyle='rgba(180,190,210,0.75)'; ctx.font='7px "Share Tech Mono", monospace'; ctx.fillText(s[0], x+(cardW-16)/2, y+45);
+  });
+
+  ctx.strokeStyle='rgba(0,255,255,0.28)'; ctx.beginPath(); ctx.moveTo(90,425); ctx.lineTo(W-90,425); ctx.stroke();
+  ctx.fillStyle='rgba(0,255,255,0.78)'; ctx.font='7px "Press Start 2P", monospace';
+  ctx.fillText('COMPETÊNCIAS VALIDADAS', W/2, 445);
+  const comps=[
+    'Bases legais, finalidade, adequação, necessidade e transparência',
+    'Gestão de titulares, retenção, minimização e privacy by design',
+    'RIPD/DPIA, terceiros, DPA, transferência internacional e incidentes',
+    'Decisão regulatória sob pressão corporativa e documentação de evidências'
+  ];
+  comps.forEach((c,i)=>{ctx.fillStyle='rgba(210,230,220,0.86)';ctx.font='8px "Share Tech Mono", monospace';ctx.fillText('✓ '+c,W/2,468+i*17);});
+
+  const date = new Date().toLocaleDateString('pt-BR');
+  const seed = `${STATE.playerName}|${STATE.score}|${STATE.compliance}|${date}|DPO-MAN`;
+  let h=2166136261; for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i); h=Math.imul(h,16777619);} 
+  const hash = 'DPO-'+(h>>>0).toString(16).toUpperCase().padStart(8,'0')+'-'+String(STATE.score).padStart(5,'0');
+
+  // Metallic seal
+  const sx=W/2, sy=558;
+  const seal=ctx.createRadialGradient(sx-10,sy-12,6,sx,sy,48);
+  seal.addColorStop(0,'#FFFFFF'); seal.addColorStop(0.25,'#FFE000'); seal.addColorStop(0.7,'#B07A00'); seal.addColorStop(1,'#3A2600');
+  ctx.fillStyle=seal; ctx.shadowColor='#FFE000'; ctx.shadowBlur=14;
+  ctx.beginPath(); ctx.arc(sx,sy,42,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(255,255,255,0.75)'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='#090909'; ctx.font='bold 10px "Press Start 2P", monospace'; ctx.fillText('DPO',sx,sy-2);
+  ctx.font='5px "Press Start 2P", monospace'; ctx.fillText('VALIDADO',sx,sy+13);
+
+  // QR-like block
+  const qx=76,qy=526,qs=5;
+  ctx.fillStyle='rgba(255,255,255,0.08)'; ctx.fillRect(qx-8,qy-8,82,82); ctx.strokeStyle='rgba(0,255,255,0.35)'; ctx.strokeRect(qx-8,qy-8,82,82);
+  let bits=hash.replace(/[^A-Z0-9]/g,'');
+  for(let y=0;y<13;y++) for(let x=0;x<13;x++){
+    const code=(bits.charCodeAt((x+y*13)%bits.length)+x*17+y*31)%5;
+    if(code<2){ctx.fillStyle=(x<3&&y<3)||(x>9&&y<3)||(x<3&&y>9)?'#FFE000':'#00FFFF';ctx.fillRect(qx+x*qs,qy+y*qs,qs-1,qs-1);}
+  }
+
+  ctx.textAlign='left'; ctx.fillStyle='rgba(190,200,215,0.78)'; ctx.font='8px "Share Tech Mono", monospace';
+  ctx.fillText('DATA DE EMISSÃO: '+date, 170, 540);
+  ctx.fillText('HASH DE CONCLUSÃO: '+hash, 170, 555);
+  ctx.fillText('CRITÉRIO: mínimo de 70% de conformidade final', 170, 570);
+
+  ctx.textAlign='right';
+  ctx.strokeStyle='rgba(255,224,0,0.52)'; ctx.beginPath(); ctx.moveTo(W-260,552); ctx.lineTo(W-72,552); ctx.stroke();
+  ctx.fillStyle='#FFD070'; ctx.font='italic bold 21px Georgia, serif'; ctx.fillText('Mariana BS', W-122, 545);
+  ctx.fillStyle='rgba(200,205,220,0.78)'; ctx.font='7px "Share Tech Mono", monospace';
+  ctx.fillText('Mariana BS (Instrutora)', W-72, 566);
+  ctx.fillText('Treinamento corporativo de privacidade', W-72, 579);
+
+  ctx.textAlign='center'; ctx.fillStyle='rgba(120,130,155,0.70)'; ctx.font='6px "Share Tech Mono", monospace';
+  ctx.fillText('Certificado emitido pelo DPO-MAN · Registro visual de conclusão · '+hash, W/2, 615);
+
+  document.getElementById('certificate-container').classList.add('active');
+  showNotif('CERTIFICADO GERADO\nClique em BAIXAR PNG', 'good');
+}
+
+function downloadCertificatePNG() {
+  const canvas = document.getElementById('certificate-canvas');
+  if (!canvas) return;
+  const link = document.createElement('a');
+  link.download = `Certificado_DPO_${(STATE.playerName||'jogador').replace(/\s/g,'_')}.png`;
+  link.href = canvas.toDataURL('image/png');
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+function closeCertificate() {
+  document.getElementById('certificate-container').classList.remove('active');
+}
+
+// ============================================================
+// SCREENS
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const screen = document.getElementById(id);
+  if (screen) screen.classList.add('active');
+
+  // Mantém o estado da tela sincronizado com os controles.
+  // Sem isso, o jogo abria, mas o teclado era ignorado porque STATE.phase continuava como 'intro'.
+  if (id === 'screen-game') STATE.phase = 'game';
+  else if (id === 'screen-intro') STATE.phase = 'intro';
+  else if (id === 'screen-end') STATE.phase = 'end';
+}
+
+function showIntro() {
+  STATE.gameRunning = false;
+  if (gameLoop) cancelAnimationFrame(gameLoop);
+  if (bgLoopTimeout) clearTimeout(bgLoopTimeout);
+  showScreen('screen-intro');
+  checkSave();
+}
+
+// ============================================================
+// GHOST PARADE (INTRO)
+// ============================================================
+function renderGhostParade() {
+  const container = document.getElementById('ghost-parade');
+  const preview = GHOST_DEFS.slice(0,6).map(g=>`
+    <div class="ghost-preview">
+      <svg class="ghost-icon" viewBox="0 0 30 30">
+        <ellipse cx="15" cy="12" rx="11" ry="12" fill="${g.color}"/>
+        <path d="M4 12 L4 28 Q7 24 10 28 Q13 24 15 28 Q17 24 20 28 Q23 24 26 28 L26 12 A11 12 0 0 0 4 12Z" fill="${g.color}"/>
+        <circle cx="11" cy="11" r="3" fill="white"/>
+        <circle cx="19" cy="11" r="3" fill="white"/>
+        <circle cx="12" cy="11" r="1.5" fill="#222"/>
+        <circle cx="20" cy="11" r="1.5" fill="#222"/>
+      </svg>
+      <div class="ghost-name" style="color:${g.color}">${g.name}</div>
+    </div>
+  `).join('');
+  container.innerHTML = preview;
+}
+
+// ============================================================
+// SAVE / LOAD
+// ============================================================
+function checkSave() {
+  const save = localStorage.getItem('dpo_man_save');
+  if (save) {
+    try {
+      const data = JSON.parse(save);
+      document.getElementById('saved-game-info').style.display = 'block';
+      document.getElementById('saved-score').textContent = Math.round(data.compliance||0);
+      if (data.playerName) document.getElementById('player-name-input').value = data.playerName;
+    } catch(e) {}
+  }
+}
+
+function loadGame() {
+  startGame();
+}
+
+// ============================================================
+// START GAME
+// ============================================================
+function startGame() {
+  const nameInput = document.getElementById('player-name-input');
+  STATE.playerName = nameInput.value.trim() || 'DPO CORAJOSO';
+
+  // Reset state
+  STATE.score = 0;
+  STATE.compliance = 50;
+  STATE.risk = 30;
+  STATE.reputation = 70;
+  STATE.pressure = 20;
+  STATE.titulares = 0;
+  STATE.level = 1;
+  STATE.lives = 3;
+  STATE.timeLeft = 300;
+  STATE.powerup = null;
+  STATE.powerupTimer = 0;
+  STATE.inventory = [];
+  STATE.ghostsEaten = 0;
+  STATE.docsCollected = 0;
+  STATE.gameRunning = true;
+  STATE.paused = false;
+  const certBtnStart = document.getElementById('btn-certificate');
+  if (certBtnStart) certBtnStart.style.display = 'none';
+  const certStatusStart = document.getElementById('certificate-status');
+  if (certStatusStart) certStatusStart.innerHTML = '';
+
+  // Player reset
+  player.gridX = 13; player.gridY = 10;
+  player.dx = 0; player.dy = 0;
+  player.nextDx = 1; player.nextDy = 0;
+  player.invincible = false;
+
+  showScreen('screen-game');
+
+  maze = buildMaze();
+  dotsLeft = countDots();
+  initCanvas();
+  initGhosts();
+  updateLives();
+  updateInventory();
+
+  // Initial log
+  const log = document.getElementById('event-log');
+  if (log) log.innerHTML = '';
+  addLog('🚀 AUDITORIA INICIADA. Boa sorte.', 'info');
+  addLog('📋 Colete documentos para aumentar compliance.', 'info');
+  addLog('⚠ Evite os fantasmas corporativos.', 'warn');
+  addLog('💊 Power pellets ativam poderes especiais.', 'info');
+  addLog(`👤 DPO ${STATE.playerName} em campo.`, 'good');
+
+  eventTimer = 15000; // First event after 15s
+
+  // Start bg music
+  setTimeout(()=>playBgLoop(), 1000);
+
+  // Start loop
+  lastTime = performance.now();
+  gameLoop = requestAnimationFrame(loop);
+}
+
+// ============================================================
+// KEYBOARD CONTROLS
+// ============================================================
+document.addEventListener('keydown', e => {
+  // Não roubar teclas enquanto o usuário digita nome ou interage com campos/botões.
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+
+  if (isTyping) {
+    // Permite atalhos globais seguros somente se não atrapalharem a digitação.
+    if (e.key === 'Escape' && STATE.gameRunning) STATE.paused = !STATE.paused;
+    return;
+  }
+
+  // Controles de movimento só funcionam durante a tela de jogo.
+  if (!STATE.gameRunning || STATE.phase !== 'game') {
+    if (e.key === 'm' || e.key === 'M') toggleMute();
+    return;
+  }
+
+  switch(e.key) {
+    case 'ArrowLeft': case 'a': case 'A': setDir(-1,0); e.preventDefault(); break;
+    case 'ArrowRight': case 'd': case 'D': setDir(1,0); e.preventDefault(); break;
+    case 'ArrowUp': case 'w': case 'W': setDir(0,-1); e.preventDefault(); break;
+    case 'ArrowDown': case 's': case 'S': setDir(0,1); e.preventDefault(); break;
+    case 'Escape': STATE.paused = !STATE.paused; break;
+    case 'c': case 'C': finishAuditManual(); break;
+    case 'm': case 'M': toggleMute(); break;
+  }
+});
+
+// Touch swipe
+let touchStartX=0,touchStartY=0;
+document.addEventListener('touchstart',e=>{
+  touchStartX=e.touches[0].clientX;
+  touchStartY=e.touches[0].clientY;
+},{passive:true});
+document.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-touchStartX;
+  const dy=e.changedTouches[0].clientY-touchStartY;
+  if(Math.abs(dx)>Math.abs(dy)){
+    setDir(dx>0?1:-1,0);
+  } else {
+    setDir(0,dy>0?1:-1);
+  }
+},{passive:true});
+
+// Window resize
+window.addEventListener('resize', ()=>{
+  if(STATE.gameRunning) {
+    initCanvas();
+    ghosts.forEach(g=>{g.px=g.gridX*CELL;g.py=g.gridY*CELL;});
+    player.px=player.gridX*CELL;player.py=player.gridY*CELL;
+  }
+});
+
+// ============================================================
+// LOADING SEQUENCE
+// ============================================================
+const loadingMessages = [
+  'Carregando base legal...',
+  'Verificando consentimentos...',
+  'Mapeando fluxos de dados...',
+  'Recrutando fantasmas corporativos...',
+  'Preparando auditoria ANPD...',
+  'Ignorando sugestões da diretoria...',
+  'Instalando compliance...',
+  'Pronto. Que comece o caos.',
+];
+
+let loadIdx = 0;
+const loadInterval = setInterval(()=>{
+  const bar = document.getElementById('loading-bar');
+  const text = document.getElementById('loading-text');
+  loadIdx++;
+  if(bar) bar.style.width = (loadIdx/loadingMessages.length*100)+'%';
+  if(text && loadIdx < loadingMessages.length) text.textContent = loadingMessages[loadIdx];
+  if(loadIdx >= loadingMessages.length) {
+    clearInterval(loadInterval);
+    setTimeout(()=>{
+      const ls = document.getElementById('loading-screen');
+      if(ls) { ls.style.opacity='0'; setTimeout(()=>ls.remove(),500); }
+      showScreen('screen-intro');
+      renderGhostParade();
+      checkSave();
+    }, 500);
+  }
+},350);
+
+</script>
+</body>
+</html>
